@@ -25,6 +25,8 @@ The patched `mzinBathePlayerAlias.pex` is reused unchanged from `SkyrimPatch/Scr
 
 ## Install for CHIM
 
+No release ships the CHIM version yet, so build it from this `chim4/` folder. The release ZIPs (`BiSR-CHIM-Patch.zip` and the tarballs) are all CHIM (Legacy).
+
 1. Compile `chim4/Scripts/Source/ChimBisrChim.psc` and `mzinCHIM.psc` against `CHIM_API.psc` (shipped by CHIM) and the Bathing in Skyrim sources, as for the CHIM (Legacy) patch. Do not ship `CHIM_API.pex`.
 2. Make one MO2 or Vortex mod with:
    - `CHIM/Plugins/chim-bisr/` (this folder);
@@ -33,6 +35,8 @@ The patched `mzinBathePlayerAlias.pex` is reused unchanged from `SkyrimPatch/Scr
 3. Load it **below** Bathing in Skyrim - Renewed. Do not install the CHIM (Legacy) patch (`BiSR-CHIM-Patch.zip`) next to it: both ship `mzinCHIM`.
 4. Start the game. CHIM uploads and enables the plugin on connect.
 5. Settings are in the CHIM menu > **Plugins**, or on the server's **Server Plugins** page.
+
+Server Plugins checks this repo's newest GitHub release for updates. Until a release ships the CHIM version, it may show the newest CHIM (Legacy) release as **Update available**. That release is not for CHIM: keep the build from this folder.
 
 Bathing in Skyrim must be **enabled** in its MCM. Requirements: Bathing in Skyrim - Renewed, SKSE, PapyrusUtil, PO3 Papyrus Extender and CHIM.
 

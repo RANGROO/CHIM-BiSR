@@ -72,7 +72,7 @@ The `chim4/` folder holds an optional version for CHIM (the new CHIM plugin syst
 
 | You run | Install |
 | --- | --- |
-| **CHIM** | `chim4/CHIM/Plugins/chim-bisr/` plus its compiled scripts, as one mod. Steps in [chim4/CHIM/Plugins/chim-bisr/README.md](chim4/CHIM/Plugins/chim-bisr/README.md). |
+| **CHIM** | Build one mod from `chim4/CHIM/Plugins/chim-bisr/` plus its compiled scripts. No release ZIP holds the CHIM version yet. Steps in [chim4/CHIM/Plugins/chim-bisr/README.md](chim4/CHIM/Plugins/chim-bisr/README.md). |
 | **CHIM (Legacy)** | As before: `BiSR-CHIM-Patch.zip` and `CHIM-BiSR.tar.gz`. |
 
 Install one of the two, not both.

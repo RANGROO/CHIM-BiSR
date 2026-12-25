@@ -34,6 +34,8 @@ final class ChimBisrPlugin implements PluginInterface
     private const MAX_PARTY_LINES = 6;
     // Reads and writes of one NPC's state before a stale read is given up.
     private const NPC_WRITE_ATTEMPTS = 3;
+    // Newest dirt events read to find the one being delivered. One event per tier change, so a queued one is among them.
+    private const RECENT_DIRT_EVENTS = 100;
 
     public function register(PluginRegistrar $registrar): void
     {
@@ -48,7 +50,8 @@ final class ChimBisrPlugin implements PluginInterface
 
     /**
      * Stores the tier of a dirt_changed event on its actor. Runs in the plugin-events worker, at least once per event,
-     * so an older event never overwrites a newer state, and an event of an inactive playthrough is dropped.
+     * so an older event never overwrites a newer state, and an event of an inactive playthrough or of a timeline a
+     * load discarded is dropped.
      */
     private function recordDirt(PluginContext $context, GameEventRecordedEvent $event): void
     {
@@ -57,6 +60,9 @@ final class ChimBisrPlugin implements PluginInterface
         }
         // saveStore() writes to the active playthrough, so skip an event from another one (npcData() does the same).
         if ((string) ($context->core()->playthrough()['id'] ?? '') !== $event->playthroughId) {
+            return;
+        }
+        if (!$this->eventStillStored($context, $event->eventId)) {
             return;
         }
         $state = [
@@ -74,26 +80,46 @@ final class ChimBisrPlugin implements PluginInterface
                     $context->saveStore()->set(self::PLAYER_KEY, $state);
                 }
             } elseif (is_int($character['character_id'] ?? null)) {
-                $this->storeNpcDirt($context, $character['character_id'], $state, $event->gamets);
+                $this->storeNpcDirt($context, $character['character_id'], $state, $event->gamets, $event->eventId);
             }
         }
     }
 
     /**
      * Writes an NPC's dirt state unless a newer one is stored. setNpcData() returns false when a save or load
-     * invalidated the read, so it reads again and retries a few times before giving up.
+     * invalidated the read, so it reads again and retries a few times before giving up. A retry stops when that load
+     * discarded the event.
      *
      * @param array<string, mixed> $state
      */
-    private function storeNpcDirt(PluginContext $context, int $characterId, array $state, int $gamets): void
+    private function storeNpcDirt(PluginContext $context, int $characterId, array $state, int $gamets, int $eventId): void
     {
         for ($attempt = 1; $attempt <= self::NPC_WRITE_ATTEMPTS; $attempt++) {
+            if ($attempt > 1 && !$this->eventStillStored($context, $eventId)) {
+                return;
+            }
             $old = $context->npcData($characterId);
             if ((int) ($old['updated_gamets'] ?? 0) > $gamets || $context->setNpcData($characterId, $state)) {
                 return;
             }
         }
         $context->log(Logger::WARN, "Could not store the dirt tier of NPC {$characterId} after " . self::NPC_WRITE_ATTEMPTS . ' tries.');
+    }
+
+    /**
+     * Tells whether a dirt_changed event is still in the active playthrough's history. A load deletes the events after
+     * its save point but not their queued deliveries, and the game's tier was rewound with the save. Storing such an
+     * event would leave a wrong tier whose later gamets then refuses every real update.
+     */
+    private function eventStillStored(PluginContext $context, int $eventId): bool
+    {
+        foreach ($context->core()->events()->recent([self::DIRT_EVENT], self::RECENT_DIRT_EVENTS) as $stored) {
+            if ($stored['eventId'] === $eventId) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
