@@ -45,11 +45,15 @@ final class ChimBisrPlugin implements PluginInterface
 
     /**
      * Stores the tier of a dirt_changed event on its actor. Runs in the plugin-events worker, at least once per event,
-     * so an older event never overwrites a newer state.
+     * so an older event never overwrites a newer state, and an event of an inactive playthrough is dropped.
      */
     private function recordDirt(PluginContext $context, GameEventRecordedEvent $event): void
     {
         if ($event->eventType !== self::DIRT_EVENT) {
+            return;
+        }
+        // saveStore() writes to the active playthrough, so skip an event from another one (npcData() does the same).
+        if ((string) ($context->core()->playthrough()['id'] ?? '') !== $event->playthroughId) {
             return;
         }
         $state = [
