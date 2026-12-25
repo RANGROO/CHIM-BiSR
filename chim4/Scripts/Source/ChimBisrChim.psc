@@ -31,9 +31,29 @@ Bool Function IsBiSRRunning() Global
 EndFunction
 
 ; Called by chim.dll after every game load and new game while the plugin is enabled (plugin.json "load_script").
-; CHIM is ready here, so this is the first scan of the load.
+; CHIM is ready here, so this is the first scan of the load. It first resends each dirty follower's unchanged tier,
+; with no comment: a tier sent before CHIM registered that follower was never stored, and the scan only sends changes.
 Function OnChimGameLoaded() Global
-	ScanHygiene(mzinAPI.GetBatheQuest(), Game.GetPlayer())
+	mzinBatheQuest bathe = mzinAPI.GetBatheQuest()
+	If bathe && IsBiSRRunning() && IsChimReady()
+		Actor[] followers = PO3_SKSEFunctions.GetPlayerFollowers()
+		If followers
+			Int i = 0
+			While i < followers.Length
+				Actor follower = followers[i]
+				If follower && !follower.IsDead()
+					Int tier = StorageUtil.GetIntValue(follower, "ChimBisr_DirtTier", -1)
+					Float percent = GetDirtPercent(follower)
+					String actorName = GetActorName(follower)
+					If tier > 0 && actorName != "" && GetDirtTier(bathe, percent) == tier
+						SendDirt(follower, actorName, tier, percent, False)
+					EndIf
+				EndIf
+				i += 1
+			EndWhile
+		EndIf
+	EndIf
+	ScanHygiene(bathe, Game.GetPlayer())
 EndFunction
 
 ; Called by chim.dll for the Take_Bath action (plugin.json actions.Take_Bath.game.script).
@@ -127,7 +147,8 @@ Bool Function CommentReady(Actor akActor, String asKey) Global
 	EndIf
 	Float now = Utility.GetCurrentRealTime()
 	Float last = StorageUtil.GetFloatValue(akActor, asKey)
-	If last > 0.0 && now - last < CommentCooldown()
+	; Real time restarts with the game, so a time saved later than now is from an earlier session and has expired.
+	If last > 0.0 && now >= last && now - last < CommentCooldown()
 		Return False
 	EndIf
 	Return True
