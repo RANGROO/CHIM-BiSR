@@ -133,12 +133,37 @@ Bool Function CommentReady(Actor akActor, String asKey) Global
 	Return True
 EndFunction
 
+; Returns asText with every asChar (a quote or a backslash) escaped for a JSON string.
+String Function EscapeJsonChar(String asText, String asChar) Global
+	Int at = StringUtil.Find(asText, asChar)
+	If at < 0
+		Return asText
+	EndIf
+	String escaped = ""
+	While at >= 0
+		; Substring treats a length of 0 as "to the end", so a match at the start adds no prefix.
+		If at > 0
+			escaped += StringUtil.Substring(asText, 0, at)
+		EndIf
+		escaped += "\\" + asChar
+		asText = StringUtil.Substring(asText, at + 1)
+		at = StringUtil.Find(asText, asChar)
+	EndWhile
+	Return escaped + asText
+EndFunction
+
+; Escapes backslashes and quotes, so an actor name is safe inside a JSON string. Backslashes go first.
+String Function JsonText(String asText) Global
+	Return EscapeJsonChar(EscapeJsonChar(asText, "\\"), "\"")
+EndFunction
+
 ; Sends plugin.chim-bisr.dirt_changed for one actor. The server keeps the tier as the actor's sticky hygiene marker.
 Bool Function SendDirt(Actor akActor, String asName, Int aiTier, Float afPercent, Bool abIsPlayer) Global
 	String text = asName + " is " + DirtLabel(aiTier) + "."
 	If aiTier <= 0
 		text = asName + " is clean again."
 	EndIf
+	text = JsonText(text)
 	String isPlayer = "false"
 	If abIsPlayer
 		isPlayer = "true"
@@ -350,7 +375,8 @@ Function NotifyWashed(Actor akActor) Global
 		Return
 	EndIf
 	String actorName = GetActorName(akActor)
-	If actorName == "" || StorageUtil.GetIntValue(akActor, "ChimBisr_DirtTier", -1) == 0
+	; Already clean (0), or never reported (-1): nothing to clear on the server.
+	If actorName == "" || StorageUtil.GetIntValue(akActor, "ChimBisr_DirtTier", -1) <= 0
 		Return
 	EndIf
 	If SendDirt(akActor, actorName, 0, 0.0, akActor == Game.GetPlayer())

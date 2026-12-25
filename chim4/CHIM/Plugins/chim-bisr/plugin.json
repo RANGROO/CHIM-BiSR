@@ -13,7 +13,8 @@
     "homepage": "https://github.com/hey-danielx/CHIM-BiSR",
     "api": "^1.0",
     "requires": {
-        "game_files": ["Bathing in Skyrim.esp"]
+        "game_files": ["Bathing in Skyrim.esp"],
+        "script_extender": ["PapyrusUtil"]
     },
     "entry": "ChimBisr\\ChimBisrPlugin",
     "autoload": {

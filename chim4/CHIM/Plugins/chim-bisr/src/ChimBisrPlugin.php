@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace ChimBisr;
 
+use Chim\Lib\Logger;
 use Chim\Managers\PluginManager\Api\Hooks;
 use Chim\Managers\PluginManager\Api\Payload\ApiResponse;
 use Chim\Managers\PluginManager\Api\Payload\ContextSectionsPayload;
@@ -31,6 +32,8 @@ final class ChimBisrPlugin implements PluginInterface
     private const PLAYER_KEY = 'player';
     // Party members whose hygiene one prompt lists at most.
     private const MAX_PARTY_LINES = 6;
+    // Reads and writes of one NPC's state before a stale read is given up.
+    private const NPC_WRITE_ATTEMPTS = 3;
 
     public function register(PluginRegistrar $registrar): void
     {
@@ -71,12 +74,26 @@ final class ChimBisrPlugin implements PluginInterface
                     $context->saveStore()->set(self::PLAYER_KEY, $state);
                 }
             } elseif (is_int($character['character_id'] ?? null)) {
-                $old = $context->npcData($character['character_id']);
-                if ((int) ($old['updated_gamets'] ?? 0) <= $event->gamets) {
-                    $context->setNpcData($character['character_id'], $state);
-                }
+                $this->storeNpcDirt($context, $character['character_id'], $state, $event->gamets);
             }
         }
+    }
+
+    /**
+     * Writes an NPC's dirt state unless a newer one is stored. setNpcData() returns false when a save or load
+     * invalidated the read, so it reads again and retries a few times before giving up.
+     *
+     * @param array<string, mixed> $state
+     */
+    private function storeNpcDirt(PluginContext $context, int $characterId, array $state, int $gamets): void
+    {
+        for ($attempt = 1; $attempt <= self::NPC_WRITE_ATTEMPTS; $attempt++) {
+            $old = $context->npcData($characterId);
+            if ((int) ($old['updated_gamets'] ?? 0) > $gamets || $context->setNpcData($characterId, $state)) {
+                return;
+            }
+        }
+        $context->log(Logger::WARN, "Could not store the dirt tier of NPC {$characterId} after " . self::NPC_WRITE_ATTEMPTS . ' tries.');
     }
 
     /**

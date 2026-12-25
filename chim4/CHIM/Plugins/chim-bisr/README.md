@@ -36,6 +36,8 @@ The patched `mzinBathePlayerAlias.pex` is reused unchanged from `SkyrimPatch/Scr
 
 Bathing in Skyrim must be **enabled** in its MCM. Requirements: Bathing in Skyrim - Renewed, SKSE, PapyrusUtil, PO3 Papyrus Extender and CHIM.
 
+CHIM checks `Bathing in Skyrim.esp` and PapyrusUtil before it uploads the plugin. PO3 Papyrus Extender is not checked: SKSE reports it as `powerofthree's Papyrus Extender`, but on VR and older Skyrim SE builds CHIM checks DLL names, and that DLL is `po3_PapyrusExtender.dll`.
+
 ## Install for CHIM (Legacy)
 
 Unchanged. Use `BiSR-CHIM-Patch.zip` and `CHIM-BiSR.tar.gz` as the root README says.
